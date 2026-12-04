@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StudyDeadline Tracker // CYBER-HUD v2.077</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Orbitron:wght@600;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #07080f;
+      --bg-grid: rgba(0, 243, 255, 0.045);
+      --surface: #0d101d;
+      --surface-alt: #13182b;
+      --text: #e2f1ff;
+      --muted: #7a8ba8;
+      --cyan: #00f3ff;
+      --pink: #ff007f;
+      --yellow: #fcee09;
+      --green: #00ff9d;
+      --danger: #ff2a55;
+      --border: rgba(0, 243, 255, 0.28);
+      --glow-cyan: 0 0 12px rgba(0, 243, 255, 0.45), inset 0 0 8px rgba(0, 243, 255, 0.15);
+      --glow-pink: 0 0 14px rgba(255, 0, 127, 0.5);
+      --glow-yellow: 0 0 14px rgba(252, 238, 9, 0.45);
+      --clip-card: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
+      --clip-btn: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'JetBrains Mono', monospace;
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(var(--bg-grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--bg-grid) 1px, transparent 1px),
+        radial-gradient(circle at 15% 10%, rgba(255, 0, 127, 0.12), transparent 40%),
+        radial-gradient(circle at 85% 85%, rgba(0, 243, 255, 0.12), transparent 45%);
+      background-size: 36px 36px, 36px 36px, 100% 100%, 100% 100%;
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Scanline overlay */
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.14) 0px,
+        rgba(0, 0, 0, 0.14) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    h1, h2, h3, .logo-text {
+      font-family: 'Orbitron', sans-serif;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    /* Header & Navigation */
+    header {
+      background: rgba(10, 13, 24, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--cyan);
+      box-shadow: 0 2px 20px rgba(0, 243, 255, 0.18);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .nav-container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 900;
+      font-size: 1.15rem;
+      color: var(--cyan);
+      text-shadow: 0 0 10px rgba(0, 243, 255, 0.65);
+      cursor: pointer;
+      text-decoration: none;
+      user-select: none;
+    }
+
+    .logo-badge {
+      background: var(--yellow);
+      color: #05060a;
+      padding: 4px 9px;
+      clip-path: var(--clip-btn);
+      font-weight: 900;
+      font-size: 0.9rem;
+      box-shadow: var(--glow-yellow);
+    }
+
+    nav {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .nav-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      padding: 8px 13px;
+      clip-path: var(--clip-btn);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: 0.2s;
+    }
+
+    .nav-btn:hover {
+      color: var(--cyan);
+      background: rgba(0, 243, 255, 0.08);
+      border-color: rgba(0, 243, 255, 0.4);
+    }
+
+    .nav-btn.active {
+      background: rgba(0, 243, 255, 0.16);
+      color: var(--cyan);
+      border-color: var(--cyan);
+      text-shadow: 0 0 8px rgba(0, 243, 255, 0.6);
+      box-shadow: var(--glow-cyan);
+    }
+
+    .sound-toggle {
+      background: rgba(255, 0, 127, 0.12);
+      border: 1px solid var(--pink);
+      color: var(--pink);
+      padding: 6px 12px;
+      clip-path: var(--clip-btn);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-shadow: 0 0 6px rgba(255, 0, 127, 0.5);
+      transition: 0.2s;
+    }
+
+    .sound-toggle.muted {
+      border-color: var(--muted);
+      color: var(--muted);
+      background: transparent;
+      text-shadow: none;
+    }
+
+    /* Main Layout */
+    main {
+      max-width: 1120px;
+      width: 100%;
+      margin: 28px auto;
+      padding: 0 20px;
+      flex: 1;
+    }
+
+    .page { display: none; }
+    .page.active { display: block; animation: glitchIn 0.25s ease; }
+
+    @keyframes glitchIn {
+      0% { opacity: 0; transform: translateX(-6px); filter: hue-rotate(45deg); }
+      60% { opacity: 1; transform: translateX(3px); }
+      100% { opacity: 1; transform: translateX(0); filter: none; }
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 22px;
+      padding-bottom: 14px;
+      border-bottom: 1px dashed rgba(0, 243, 255, 0.25);
+    }
+
+    h1 {
+      font-size: 1.55rem;
+      color: var(--cyan);
+      text-shadow: 0 0 12px rgba(0, 243, 255, 0.45);
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.88rem;
+      margin-top: 4px;
+    }
+
+    /* Buttons */
+    .btn {
+      padding: 10px 18px;
+      border: 1px solid transparent;
+      clip-path: var(--clip-btn);
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: 0.18s;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn:active { transform: scale(0.97); }
+
+    .btn-primary {
+      background: var(--yellow);
+      color: #05060a;
+      box-shadow: var(--glow-yellow);
+    }
+    .btn-primary:hover {
+      background: #fff44f;
+      box-shadow: 0 0 20px rgba(252, 238, 9, 0.75);
+    }
+
+    .btn-success {
+      background: rgba(0, 255, 157, 0.14);
+      border-color: var(--green);
+      color: var(--green);
+    }
+    .btn-success:hover {
+      background: var(--green);
+      color: #05060a;
+      box-shadow: 0 0 14px rgba(0, 255, 157, 0.6);
+    }
+
+    .btn-outline {
+      background: rgba(0, 243, 255, 0.08);
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+    .btn-outline:hover {
+      background: rgba(0, 243, 255, 0.2);
+      box-shadow: var(--glow-cyan);
+    }
+
+    .btn-danger {
+      background: rgba(255, 42, 85, 0.14);
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+    .btn-danger:hover {
+      background: var(--danger);
+      color: #fff;
+      box-shadow: 0 0 14px rgba(255, 42, 85, 0.6);
+    }
+
+    .btn-sm { padding: 7px 12px; font-size: 0.75rem; }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 22px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 9px 16px;
+      clip-path: var(--clip-btn);
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      color: var(--muted);
+      text-transform: uppercase;
+      transition: 0.2s;
+    }
+
+    .tab-btn:hover { border-color: var(--pink); color: var(--pink); }
+
+    .tab-btn.active {
+      background: rgba(255, 0, 127, 0.18);
+      color: #fff;
+      border-color: var(--pink);
+      box-shadow: var(--glow-pink);
+      text-shadow: 0 0 8px var(--pink);
+    }
+
+    /* Filters */
+    .filters-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 16px;
+      clip-path: var(--clip-card);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      background: #080b14;
+      color: var(--cyan);
+      font-size: 0.9rem;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    input::placeholder { color: #4e5d78; }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--pink);
+      box-shadow: 0 0 10px rgba(255, 0, 127, 0.35);
+    }
+
+    /* Task Cards */
+    .task-list { display: flex; flex-direction: column; gap: 14px; }
+
+    .task-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--cyan);
+      clip-path: var(--clip-card);
+      padding: 18px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      transition: 0.2s;
+    }
+
+    .task-card:hover {
+      background: var(--surface-alt);
+      border-color: var(--cyan);
+      box-shadow: var(--glow-cyan);
+    }
+
+    .task-card.overdue {
+      border-left-color: var(--danger);
+      border-color: rgba(255, 42, 85, 0.45);
+    }
+    .task-card.urgent {
+      border-left-color: var(--yellow);
+      border-color: rgba(252, 238, 9, 0.4);
+    }
+    .task-card.done {
+      border-left-color: var(--green);
+      opacity: 0.68;
+    }
+
+    .task-info h3 {
+      font-size: 1rem;
+      color: #fff;
+      margin-bottom: 6px;
+    }
+    .task-card.done .task-info h3 {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .task-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.83rem;
+      color: var(--muted);
+    }
+
+    .task-meta strong { color: var(--cyan); }
+
+    .badge {
+      padding: 2px 8px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      border: 1px solid currentColor;
+    }
+
+    .badge-high { color: var(--pink); background: rgba(255, 0, 127, 0.12); }
+    .badge-med { color: var(--yellow); background: rgba(252, 238, 9, 0.1); }
+    .badge-low { color: var(--cyan); background: rgba(0, 243, 255, 0.1); }
+    .badge-done { color: var(--green); background: rgba(0, 255, 157, 0.12); }
+
+    .task-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .empty-state {
+      text-align: center;
+      padding: 44px 20px;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      clip-path: var(--clip-card);
+      color: var(--muted);
+    }
+
+    /* Calendar Grid */
+    .calendar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 16px;
+      clip-path: var(--clip-card);
+    }
+
+    .cal-day-name {
+      text-align: center;
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 700;
+      font-size: 0.8rem;
+      color: var(--pink);
+      padding-bottom: 8px;
+    }
+
+    .cal-cell {
+      min-height: 88px;
+      border: 1px solid rgba(0, 243, 255, 0.15);
+      padding: 6px;
+      font-size: 0.82rem;
+      background: #090c17;
+    }
+
+    .cal-cell.today {
+      border: 1px solid var(--yellow);
+      background: rgba(252, 238, 9, 0.08);
+      box-shadow: inset 0 0 12px rgba(252, 238, 9, 0.18);
+    }
+    .cal-cell.empty { background: transparent; border: none; }
+    .cal-date { font-weight: 700; color: var(--cyan); margin-bottom: 4px; }
+
+    .cal-dot {
+      display: block;
+      font-size: 0.72rem;
+      padding: 2px 5px;
+      margin-bottom: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      background: rgba(0, 243, 255, 0.15);
+      border-left: 2px solid var(--cyan);
+      color: #fff;
+    }
+
+    .cal-dot.done {
+      background: rgba(0, 255, 157, 0.12);
+      border-left-color: var(--green);
+      color: var(--green);
+      text-decoration: line-through;
+    }
+    .cal-dot.overdue {
+      background: rgba(255, 42, 85, 0.2);
+      border-left-color: var(--danger);
+      color: #ff809b;
+    }
+
+    /* Profile & Stats */
+    .card-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 24px;
+      clip-path: var(--clip-card);
+      margin-bottom: 20px;
+    }
+
+    .card-box h2 {
+      font-size: 1.1rem;
+      color: var(--pink);
+      text-shadow: 0 0 8px rgba(255, 0, 127, 0.45);
+      margin-bottom: 12px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+      margin: 16px 0 4px;
+    }
+
+    .stat-item {
+      background: #080b14;
+      padding: 18px;
+      border: 1px solid var(--border);
+      clip-path: var(--clip-btn);
+      text-align: center;
+    }
+
+    .stat-num {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.9rem;
+      font-weight: 900;
+      color: var(--cyan);
+      text-shadow: 0 0 12px rgba(0, 243, 255, 0.55);
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 12px 0;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .checkbox-row input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--pink);
+      cursor: pointer;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 6, 14, 0.82);
+      backdrop-filter: blur(5px);
+      display: none;
+      place-items: center;
+      padding: 20px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open { display: grid; }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--cyan);
+      box-shadow: 0 0 30px rgba(0, 243, 255, 0.28);
+      clip-path: var(--clip-card);
+      width: 100%;
+      max-width: 490px;
+      padding: 26px;
+    }
+
+    .modal h2 { color: var(--yellow); text-shadow: 0 0 8px rgba(252, 238, 9, 0.45); }
+
+    .form-group { margin-bottom: 14px; }
+    .form-group label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.82rem;
+      color: var(--cyan);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      background: #0d101d;
+      border: 1px solid var(--yellow);
+      color: var(--yellow);
+      box-shadow: var(--glow-yellow);
+      clip-path: var(--clip-btn);
+      padding: 12px 18px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: 0.25s;
+      z-index: 200;
+    }
+    .toast.show { opacity: 1; }
+
+    footer {
+      text-align: center;
+      padding: 18px;
+      color: var(--muted);
+      font-size: 0.82rem;
+      border-top: 1px solid var(--border);
+      background: rgba(10, 13, 24, 0.92);
+      margin-top: 40px;
+    }
+
+    @media (max-width: 680px) {
+      .calendar-grid { gap: 4px; padding: 8px; }
+      .cal-cell { min-height: 64px; padding: 4px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="nav-container">
+      <a class="logo" onclick="playClick('nav'); switchPage('dashboard')" title="Повернутися на головну">
+        <span class="logo-badge">SD//77</span>
+        <span class="logo-text">StudyDeadline</span>
+      </a>
+      <nav>
+        <button class="nav-btn active" data-page="dashboard" onclick="playClick('nav'); switchPage('dashboard')">Головна</button>
+        <button class="nav-btn" data-page="tasks" onclick="playClick('nav'); switchPage('tasks')">Завдання</button>
+        <button class="nav-btn" data-page="calendar" onclick="playClick('nav'); switchPage('calendar')">Календар</button>
+        <button class="nav-btn" data-page="profile" onclick="playClick('nav'); switchPage('profile')">Профіль</button>
+        <button class="nav-btn" data-page="about" onclick="playClick('nav'); switchPage('about')">Система</button>
+        <button class="sound-toggle" id="sound-btn" onclick="toggleSound()">SFX: ON</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1. ГОЛОВНА СТОРІНКА (ДАШБОРД) -->
+    <section id="page-dashboard" class="page active">
+      <div class="top-bar">
+        <div>
+          <h1>// NETRUNNER: ОЛЕКСАНДР</h1>
+          <p class="subtitle">&gt; Статус системи: активний моніторинг навчальних дедлайнів</p>
+        </div>
+        <button class="btn btn-primary" onclick="playClick('action'); openModal()">+ Додати дедлайн</button>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" onclick="playClick('tab'); setDashboardTab('today', this)">Сьогодні [<span id="cnt-today">0</span>]</button>
+        <button class="tab-btn" onclick="playClick('tab'); setDashboardTab('week', this)">На тиждень [<span id="cnt-week">0</span>]</button>
+        <button class="tab-btn" onclick="playClick('tab'); setDashboardTab('overdue', this)">Прострочені [<span id="cnt-overdue">0</span>]</button>
+      </div>
+
+      <div id="dashboard-list" class="task-list"></div>
+    </section>
+
+    <!-- 2. УСІ ЗАВДАННЯ -->
+    <section id="page-tasks" class="page">
+      <div class="top-bar">
+        <div>
+          <h1>// БАЗА ЗАВДАНЬ</h1>
+          <p class="subtitle">&gt; Фільтрація, пошук та управління протоколами робіт</p>
+        </div>
+        <button class="btn btn-primary" onclick="playClick('action'); openModal()">+ Нове завдання</button>
+      </div>
+
+      <div class="filters-bar">
+        <div>
+          <select id="filter-subject" onchange="playClick('tab'); renderAllTasks()">
+            <option value="all">Предмет: Усі</option>
+          </select>
+        </div>
+        <div>
+          <select id="filter-status" onchange="playClick('tab'); renderAllTasks()">
+            <option value="active">Статус: Активні</option>
+            <option value="all">Статус: Усі</option>
+            <option value="done">Статус: Виконані</option>
+          </select>
+        </div>
+        <div>
+          <input type="text" id="filter-search" placeholder="Пошук за назвою роботи..." oninput="renderAllTasks()" />
+        </div>
+      </div>
+
+      <div id="all-tasks-list" class="task-list"></div>
+    </section>
+
+    <!-- 3. КАЛЕНДАР -->
+    <section id="page-calendar" class="page">
+      <div class="calendar-header">
+        <div>
+          <h1 id="cal-month-title">// КАЛЕНДАР ДЕДЛАЙНІВ</h1>
+          <p class="subtitle">&gt; Хронологічна сітка здачі лабораторних та практичних</p>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-outline btn-sm" onclick="playClick('tab'); changeMonth(-1)">&lt; Назад</button>
+          <button class="btn btn-outline btn-sm" onclick="playClick('tab'); changeMonth(1)">Вперед &gt;</button>
+        </div>
+      </div>
+
+      <div class="calendar-grid" id="calendar-grid"></div>
+    </section>
+
+    <!-- 4. ПРОФІЛЬ ТА НАЛАШТУВАННЯ -->
+    <section id="page-profile" class="page">
+      <div class="top-bar">
+        <div>
+          <h1>// ПРОФІЛЬ ТА КОНФІГУРАЦІЯ</h1>
+          <p class="subtitle">&gt; Олександр Кузьменко • Інженерія програмного забезпечення • Група 024/1</p>
+        </div>
+      </div>
+
+      <div class="card-box">
+        <h2>Статистика виконання</h2>
+        <div class="stats-grid">
+          <div class="stat-item">
+            <div class="stat-num" id="stat-total">0</div>
+            <div class="subtitle">Усього завдань</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-num" style="color:var(--green); text-shadow: 0 0 12px rgba(0,255,157,0.5);" id="stat-done">0</div>
+            <div class="subtitle">Виконано</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-num" style="color:var(--yellow); text-shadow: 0 0 12px rgba(252,238,9,0.5);" id="stat-active">0</div>
+            <div class="subtitle">У процесі</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-num" style="color:var(--pink); text-shadow: 0 0 12px rgba(255,0,127,0.5);" id="stat-rate">0%</div>
+            <div class="subtitle">Ефективність</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-box">
+        <h2>Модулі сповіщень</h2>
+        <label class="checkbox-row" onclick="playClick('tab')">
+          <input type="checkbox" id="notif-24" checked />
+          <span>Сигнал за 24 години до дедлайну</span>
+        </label>
+        <label class="checkbox-row" onclick="playClick('tab')">
+          <input type="checkbox" id="notif-12" checked />
+          <span>Сигнал за 12 годин до дедлайну</span>
+        </label>
+        <label class="checkbox-row" onclick="playClick('tab')">
+          <input type="checkbox" id="notif-2" checked />
+          <span>Критичний сигнал за 2 години до дедлайну</span>
+        </label>
+        <label class="checkbox-row" onclick="playClick('tab')">
+          <input type="checkbox" id="notif-tg" />
+          <span>Нейролінк: дублювати сповіщення у Telegram-бот</span>
+        </label>
+        <div style="margin-top: 18px;">
+          <button class="btn btn-primary" onclick="playClick('success'); saveSettings()">Зберегти конфігурацію</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. ПРО ПРОЄКТ -->
+    <section id="page-about" class="page">
+      <div class="card-box">
+        <h1>// ПРОТОКОЛ: StudyDeadline Tracker</h1>
+        <p style="margin-top:12px;">
+          <strong>StudyDeadline Tracker</strong> — це вебзастосунок для студентів, створений як єдиний термінал контролю навчального навантаження. Замість пошуку умов та строків здачі робіт у різних чатах, таблицях і нотатках, усі дедлайни зібрані в одному інтерфейсі.
+        </p>
+
+        <h2 style="margin-top:22px;">Проблема та рішення</h2>
+        <p>
+          Через велику кількість навчальних дисциплін студенти часто втрачають контроль над дедлайнами. Система автоматизує відстеження строків, пріоритезує завдання та сигналізує про наближення здачі робіт.
+        </p>
+
+        <h2 style="margin-top:22px;">Ключові модулі</h2>
+        <ul style="padding-left: 20px; line-height: 1.9;">
+          <li><strong>HUD-Дашборд:</strong> миттєвий розподіл на завдання сьогодні, тиждень та прострочені.</li>
+          <li><strong>Смарт-фільтрація:</strong> швидке сортування за дисциплінами, статусом та пошуком.</li>
+          <li><strong>Календарна сітка:</strong> візуальний контроль завантаженості по днях місяця.</li>
+          <li><strong>Прикріплення даних:</strong> прямі посилання на методички та GitHub-репозиторії.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <!-- МОДАЛЬНЕ ВІКНО ДОДАВАННЯ / РЕДАГУВАННЯ -->
+  <div class="modal-backdrop" id="task-modal">
+    <div class="modal">
+      <h2 id="modal-title">// НОВИЙ ДЕДЛАЙН</h2>
+      <input type="hidden" id="edit-id" />
+
+      <div class="form-group" style="margin-top:16px;">
+        <label>Навчальна дисципліна (предмет)</label>
+        <input type="text" id="task-subject" list="subjects-datalist" placeholder="Наприклад: Навчальна практика" required />
+        <datalist id="subjects-datalist">
+          <option value="Навчальна практика"></option>
+          <option value="Інженерія програмного забезпечення"></option>
+          <option value="Програмування (C++ / Python)"></option>
+          <option value="Українська ділова комунікація"></option>
+        </datalist>
+      </div>
+
+      <div class="form-group">
+        <label>Назва / тема роботи</label>
+        <input type="text" id="task-title" placeholder="Наприклад: Практична робота №6" required />
+      </div>
+
+      <div class="form-group">
+        <label>Кінцевий термін здачі (дедлайн)</label>
+        <input type="datetime-local" id="task-deadline" required />
+      </div>
+
+      <div class="form-group">
+        <label>Рівень пріоритету</label>
+        <select id="task-priority">
+          <option value="high">Високий [CRITICAL]</option>
+          <option value="med" selected>Середній [NORMAL]</option>
+          <option value="low">Низький [LOW]</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Посилання на матеріали / GitHub (необов'язково)</label>
+        <input type="url" id="task-link" placeholder="https://github.com/..." />
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="playClick('cancel'); closeModal()">Скасувати</button>
+        <button class="btn btn-primary" onclick="playClick('success'); saveTask()">Записати</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <footer>
+    STUDYDEADLINE TRACKER // CYBERPUNK EDITION // 2026
+  </footer>
+
+  <script>
+    // === WEB AUDIO API: СИНТЕЗАТОР КІБЕРПАНК-ЗВУКІВ ===
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      const btn = document.getElementById("sound-btn");
+      btn.textContent = soundEnabled ? "SFX: ON" : "SFX: OFF";
+      btn.classList.toggle("muted", !soundEnabled);
+      if (soundEnabled) playClick('nav');
+    }
+
+    function playClick(type = 'default') {
+      if (!soundEnabled) return;
+      initAudio();
+
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      if (type === 'nav') {
+        // Високий короткий кібер-біп
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, now);
+        osc.frequency.exponentialRampToValueAtTime(1320, now + 0.055);
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+        osc.start(now);
+        osc.stop(now + 0.065);
+      } else if (type === 'tab') {
+        // Механічний тактильний клік
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(260, now + 0.04);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+        osc.start(now);
+        osc.stop(now + 0.05);
+      } else if (type === 'action') {
+        // Енергетичний імпульс відкриття
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(320, now);
+        osc.frequency.exponentialRampToValueAtTime(960, now + 0.11);
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        osc.start(now);
+        osc.stop(now + 0.13);
+      } else if (type === 'success') {
+        // Подвійний неоновий акорд підтвердження
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(587.33, now);       // D5
+        osc.frequency.setValueAtTime(880, now + 0.065);   // A5
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        osc.start(now);
+        osc.stop(now + 0.19);
+      } else if (type === 'danger' || type === 'cancel') {
+        // Низький глюк-сигнал скасування/видалення
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(240, now);
+        osc.frequency.exponentialRampToValueAtTime(95, now + 0.13);
+        gain.gain.setValueAtTime(0.1, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        osc.start(now);
+        osc.stop(now + 0.15);
+      }
+    }
+
+    // === ЛОГІКА ЗАСТОСУНКУ ===
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const inTwoDays = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
+    const inFiveDays = new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10);
+
+    const defaultTasks = [
+      {
+        id: 1,
+        subject: "Навчальна практика",
+        title: "Практична робота №6 — Основи HTML",
+        deadline: `${todayStr}T23:59`,
+        priority: "high",
+        link: "https://developer.mozilla.org/uk/",
+        done: false
+      },
+      {
+        id: 2,
+        subject: "Інженерія програмного забезпечення",
+        title: "Лабораторна робота №2 — Проєктування інтерфейсу",
+        deadline: `${inTwoDays}T18:00`,
+        priority: "med",
+        link: "",
+        done: false
+      },
+      {
+        id: 3,
+        subject: "Програмування (C++ / Python)",
+        title: "Алгоритмічна лабораторна робота — Двовимірні масиви",
+        deadline: `${inFiveDays}T20:00`,
+        priority: "low",
+        link: "https://github.com/",
+        done: false
+      },
+      {
+        id: 4,
+        subject: "Навчальна практика",
+        title: "Практична робота №4 — Детальний прототип",
+        deadline: `${todayStr}T12:00`,
+        priority: "high",
+        link: "",
+        done: true
+      }
+    ];
+
+    let tasks = JSON.parse(localStorage.getItem("sdt_tasks")) || defaultTasks;
+    let currentDashboardTab = "today";
+    let calDate = new Date();
+
+    function persist() {
+      localStorage.setItem("sdt_tasks", JSON.stringify(tasks));
+      updateSubjectFilter();
+      renderDashboard();
+      renderAllTasks();
+      renderCalendar();
+      renderStats();
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = `> ${msg}`;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2600);
+    }
+
+    function switchPage(pageId) {
+      document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+      document.getElementById(`page-${pageId}`).classList.add("active");
+
+      document.querySelectorAll(".nav-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.page === pageId);
+      });
+    }
+
+    function getTaskStatusType(task) {
+      if (task.done) return "done";
+      const now = new Date();
+      const dl = new Date(task.deadline);
+      if (dl < now) return "overdue";
+      const diffHours = (dl - now) / 3600000;
+      if (diffHours <= 24) return "urgent";
+      return "normal";
+    }
+
+    function formatDeadline(iso) {
+      const d = new Date(iso);
+      return d.toLocaleString("uk-UA", {
+        day: "2-digit", month: "2-digit", year: "numeric",
+        hour: "2-digit", minute: "2-digit"
+      });
+    }
+
+    function createCardHTML(task) {
+      const status = getTaskStatusType(task);
+      const priorityLabels = { high: "CRITICAL", med: "NORMAL", low: "LOW" };
+      const priorityClass = { high: "badge-high", med: "badge-med", low: "badge-low" };
+
+      return `
+        <div class="task-card ${status}">
+          <div class="task-info">
+            <h3>[${escapeHtml(task.subject)}] // ${escapeHtml(task.title)}</h3>
+            <div class="task-meta">
+              <span>DEADLINE: <strong>${formatDeadline(task.deadline)}</strong></span>
+              <span class="badge ${priorityClass[task.priority]}">${priorityLabels[task.priority]}</span>
+              ${status === "overdue" ? '<span class="badge badge-high">OVERDUE!</span>' : ""}
+              ${task.done ? '<span class="badge badge-done">COMPLETED</span>' : ""}
+              ${task.link ? `<a href="${escapeHtml(task.link)}" target="_blank" onclick="playClick('nav')" style="color:var(--yellow); text-decoration:none;">[ДАНІ ↗]</a>` : ""}
+            </div>
+          </div>
+          <div class="task-actions">
+            <button class="btn btn-sm ${task.done ? 'btn-outline' : 'btn-success'}" onclick="toggleDone(${task.id})">
+              ${task.done ? "Відновити" : "✓ Виконано"}
+            </button>
+            <button class="btn btn-outline btn-sm" onclick="playClick('action'); openModal(${task.id})">Ред.</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteTask(${task.id})">✕</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[s]));
+    }
+
+    function setDashboardTab(tab, el) {
+      currentDashboardTab = tab;
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      el.classList.add("active");
+      renderDashboard();
+    }
+
+    function renderDashboard() {
+      const now = new Date();
+      const todayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
+      const weekEnd = new Date(now.getTime() + 7 * 86400000);
+
+      const activeTasks = tasks.filter(t => !t.done);
+      const todayList = activeTasks.filter(t => {
+        const d = new Date(t.deadline);
+        return d >= now && d <= todayEnd;
+      });
+      const weekList = activeTasks.filter(t => {
+        const d = new Date(t.deadline);
+        return d >= now && d <= weekEnd;
+      });
+      const overdueList = activeTasks.filter(t => new Date(t.deadline) < now);
+
+      document.getElementById("cnt-today").textContent = todayList.length;
+      document.getElementById("cnt-week").textContent = weekList.length;
+      document.getElementById("cnt-overdue").textContent = overdueList.length;
+
+      let listToShow = todayList;
+      if (currentDashboardTab === "week") listToShow = weekList;
+      if (currentDashboardTab === "overdue") listToShow = overdueList;
+
+      listToShow.sort((a, b) => new Date(a.deadline) - new Date(b.deadline));
+
+      const container = document.getElementById("dashboard-list");
+      container.innerHTML = listToShow.length
+        ? listToShow.map(createCardHTML).join("")
+        : `<div class="empty-state">&gt; У цьому секторі активних загроз не виявлено.</div>`;
+    }
+
+    function updateSubjectFilter() {
+      const select = document.getElementById("filter-subject");
+      const currentVal = select.value;
+      const subjects = [...new Set(tasks.map(t => t.subject))];
+      select.innerHTML = `<option value="all">Предмет: Усі</option>` +
+        subjects.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
+      if (subjects.includes(currentVal)) select.value = currentVal;
+    }
+
+    function renderAllTasks() {
+      const subj = document.getElementById("filter-subject").value;
+      const status = document.getElementById("filter-status").value;
+      const query = document.getElementById("filter-search").value.toLowerCase().trim();
+
+      let filtered = tasks.filter(t => {
+        if (subj !== "all" && t.subject !== subj) return false;
+        if (status === "active" && t.done) return false;
+        if (status === "done" && !t.done) return false;
+        if (query && !t.title.toLowerCase().includes(query) && !t.subject.toLowerCase().includes(query)) return false;
+        return true;
+      });
+
+      filtered.sort((a, b) => new Date(a.deadline) - new Date(b.deadline));
+
+      const container = document.getElementById("all-tasks-list");
+      container.innerHTML = filtered.length
+        ? filtered.map(createCardHTML).join("")
+        : `<div class="empty-state">&gt; За запитом нічого не знайдено в базі.</div>`;
+    }
+
+    function changeMonth(delta) {
+      calDate.setMonth(calDate.getMonth() + delta);
+      renderCalendar();
+    }
+
+    function renderCalendar() {
+      const year = calDate.getFullYear();
+      const month = calDate.getMonth();
+      const monthNames = ["СІЧЕНЬ","ЛЮТИЙ","БЕРЕЗЕНЬ","КВІТЕНЬ","ТРАВЕНЬ","ЧЕРВЕНЬ","ЛИПЕНЬ","СЕРПЕНЬ","ВЕРЕСЕНЬ","ЖОВТЕНЬ","ЛИСТОПАД","ГРУДЕНЬ"];
+      document.getElementById("cal-month-title").textContent = `// ${monthNames[month]} ${year}`;
+
+      const grid = document.getElementById("calendar-grid");
+      const days = ["ПН", "ВТ", "СР", "ЧТ", "ПТ", "СБ", "НД"];
+      let html = days.map(d => `<div class="cal-day-name">${d}</div>`).join("");
+
+      const firstDay = new Date(year, month, 1).getDay();
+      const offset = firstDay === 0 ? 6 : firstDay - 1;
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const now = new Date();
+
+      for (let i = 0; i < offset; i++) {
+        html += `<div class="cal-cell empty"></div>`;
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const isToday = day === now.getDate() && month === now.getMonth() && year === now.getFullYear();
+        const datePrefix = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+        const dayTasks = tasks.filter(t => t.deadline.startsWith(datePrefix));
+
+        const dots = dayTasks.map(t => {
+          const st = getTaskStatusType(t);
+          return `<span class="cal-dot ${st}" title="${escapeHtml(t.subject)}: ${escapeHtml(t.title)}">${escapeHtml(t.title)}</span>`;
+        }).join("");
+
+        html += `
+          <div class="cal-cell ${isToday ? 'today' : ''}">
+            <div class="cal-date">${String(day).padStart(2, "0")}</div>
+            ${dots}
+          </div>
+        `;
+      }
+      grid.innerHTML = html;
+    }
+
+    function renderStats() {
+      const total = tasks.length;
+      const done = tasks.filter(t => t.done).length;
+      const active = total - done;
+      const rate = total ? Math.round((done / total) * 100) : 0;
+
+      document.getElementById("stat-total").textContent = total;
+      document.getElementById("stat-done").textContent = done;
+      document.getElementById("stat-active").textContent = active;
+      document.getElementById("stat-rate").textContent = `${rate}%`;
+    }
+
+    function saveSettings() {
+      const settings = {
+        n24: document.getElementById("notif-24").checked,
+        n12: document.getElementById("notif-12").checked,
+        n2: document.getElementById("notif-2").checked,
+        tg: document.getElementById("notif-tg").checked
+      };
+      localStorage.setItem("sdt_settings", JSON.stringify(settings));
+      showToast("КОНФІГУРАЦІЮ ЗБЕРЕЖЕНО В ПАМ'ЯТІ");
+    }
+
+    function loadSettings() {
+      const s = JSON.parse(localStorage.getItem("sdt_settings"));
+      if (!s) return;
+      document.getElementById("notif-24").checked = s.n24;
+      document.getElementById("notif-12").checked = s.n12;
+      document.getElementById("notif-2").checked = s.n2;
+      document.getElementById("notif-tg").checked = s.tg;
+    }
+
+    function openModal(id = null) {
+      const modal = document.getElementById("task-modal");
+      if (id) {
+        const t = tasks.find(item => item.id === id);
+        document.getElementById("modal-title").textContent = "// РЕДАГУВАННЯ ЗАПИСУ";
+        document.getElementById("edit-id").value = t.id;
+        document.getElementById("task-subject").value = t.subject;
+        document.getElementById("task-title").value = t.title;
+        document.getElementById("task-deadline").value = t.deadline;
+        document.getElementById("task-priority").value = t.priority;
+        document.getElementById("task-link").value = t.link || "";
+      } else {
+        document.getElementById("modal-title").textContent = "// НОВИЙ ДЕДЛАЙН";
+        document.getElementById("edit-id").value = "";
+        document.getElementById("task-subject").value = "";
+        document.getElementById("task-title").value = "";
+        document.getElementById("task-deadline").value = `${todayStr}T23:59`;
+        document.getElementById("task-priority").value = "med";
+        document.getElementById("task-link").value = "";
+      }
+      modal.classList.add("open");
+    }
+
+    function closeModal() {
+      document.getElementById("task-modal").classList.remove("open");
+    }
+
+    function saveTask() {
+      const id = document.getElementById("edit-id").value;
+      const subject = document.getElementById("task-subject").value.trim();
+      const title = document.getElementById("task-title").value.trim();
+      const deadline = document.getElementById("task-deadline").value;
+      const priority = document.getElementById("task-priority").value;
+      const link = document.getElementById("task-link").value.trim();
+
+      if (!subject || !title || !deadline) {
+        playClick('danger');
+        showToast("ПОМИЛКА: ЗАПОВНІТЬ ОБОВ'ЯЗКОВІ ПОЛЯ!");
+        return;
+      }
+
+      if (id) {
+        const idx = tasks.findIndex(t => t.id === Number(id));
+        tasks[idx] = { ...tasks[idx], subject, title, deadline, priority, link };
+        showToast("ЗАПИС ОНОВЛЕНО");
+      } else {
+        tasks.push({
+          id: Date.now(),
+          subject,
+          title,
+          deadline,
+          priority,
+          link,
+          done: false
+        });
+        showToast("НОВИЙ ДЕДЛАЙН ЗАРЕЄСТРОВАНО");
+      }
+
+      closeModal();
+      persist();
+    }
+
+    function toggleDone(id) {
+      const t = tasks.find(item => item.id === id);
+      t.done = !t.done;
+      playClick(t.done ? 'success' : 'tab');
+      showToast(t.done ? "ПРОТОКОЛ ЗАКРИТО (ВИКОНАНО)" : "ЗАВДАННЯ ПОВЕРНУТО В АКТИВНІ");
+      persist();
+    }
+
+    function deleteTask(id) {
+      playClick('danger');
+      tasks = tasks.filter(item => item.id !== id);
+      showToast("ЗАПИС ВИДАЛЕНО З СИСТЕМИ");
+      persist();
+    }
+
+    loadSettings();
+    persist();
+  </script>
+</body>
+</html>
